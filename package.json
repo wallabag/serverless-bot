@@ -26,18 +26,18 @@
     "esbuild": "^0.28.2",
     "nock": "^15.0.7",
     "serverless": "npm:osls@3",
-    "serverless-esbuild": "^1.60.3",
+    "serverless-esbuild": "^1.60.5",
     "serverless-offline": "^13.10.2",
-    "vite": "^8.4.2",
+    "vite": "^8.4.3",
     "vitest": "5.1.2"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1189.0",
-    "@aws-sdk/client-ses": "^3.1189.0",
+    "@aws-sdk/client-s3": "^3.1190.0",
+    "@aws-sdk/client-ses": "^3.1190.0",
     "@octokit/rest": "^22.0.1",
     "diffparser": "^2.0.1",
-    "got": "^16.3.1",
-    "mailparser": "^3.15.4",
+    "got": "^16.3.2",
+    "mailparser": "^3.15.5",
     "uri-js": "npm:uri-js-replace"
   },
   "resolutions": {
