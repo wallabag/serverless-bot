@@ -71,9 +71,10 @@ functions:
 
     weblate:
         handler: functions/weblate.handler
-        description: Auto label a PR create by Weblate
+        description: Label, approve and enable auto-merge for Weblate PRs
         environment:
             GITHUB_TOKEN: ${ssm:WALLABAG_GITHUB_TOKEN}
+            GITHUB_WEBHOOK_SECRET: ${ssm:WALLABAG_GITHUB_WEBHOOK_SECRET}
         events:
             -
                 http:
