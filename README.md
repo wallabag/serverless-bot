@@ -5,8 +5,7 @@
 This serverless project does some stuff to help the wallabag team. It:
 
 - validates PRs sent to site-config repository: [fivefilters](https://github.com/fivefilters/ftr-site-config) & [graby](https://github.com/j0k3r/graby-site-config)
-- automatically label PRs created by Weblate
-- more to come!
+- automatically labels, approves and enables auto-merge for PRs created by Weblate
 
 ![image](https://user-images.githubusercontent.com/62333/50344781-c0a13100-052c-11e9-9f6b-3a7cb4393262.png)
 
@@ -15,7 +14,7 @@ This serverless project does some stuff to help the wallabag team. It:
 Available lambdas:
 
 - **extension**: It validates each file in the diff has a `.txt` extension.
-- **weblate**: It automatically label PRs created by Weblate.
+- **weblate**: It adds the `Translations` label, approves the current commit and enables GitHub auto-merge for PRs created by Weblate.
 - **siteconfig-email**: It handles a email requesting a siteconfig, create a GitHub issue and reply with that issue.
 
 ## Prerequisites
@@ -30,7 +29,8 @@ Available lambdas:
 ### Deploy the code
 
 - Get a [new personal access token](https://github.com/settings/tokens/new) on GitHub
-- Set it in [AWS Parameter Store](https://eu-west-1.console.aws.amazon.com/systems-manager/parameters/create?region=eu-west-1) as a `SecureString` with name `GITHUB_TOKEN`
+- Store the tokens in [AWS Parameter Store](https://eu-west-1.console.aws.amazon.com/systems-manager/parameters/create?region=eu-west-1) as `SecureString` parameters: `PERSO_GITHUB_TOKEN` for **extension**, and `WALLABAG_GITHUB_TOKEN` for **weblate** and **siteconfig-email**.
+- Create a random webhook secret and store it as a `SecureString` named `WALLABAG_GITHUB_WEBHOOK_SECRET`. It is required by **weblate** to verify GitHub webhook signatures.
 - Deploy the service using: `serverless deploy`
 - Enable the rule: `aws ses set-active-receipt-rule-set --rule-set-name wallabag-siteconfig-ruleset`
 
@@ -46,6 +46,15 @@ Configure the webhook in [the GitHub repository settings](https://developer.gith
 - In the Payload URL, enter the URL you received after deploying. It would be something like `https://<your_url>.amazonaws.com/dev/webhook/...`.
 - Choose the "application/json" in Content type.
 - In the types of events to trigger the webhook, select "Let me select individual events", then select at least `Pull Requests`.
+
+### Weblate automation
+
+For each target repository:
+
+- Give the account behind `WALLABAG_GITHUB_TOKEN` write access. For a fine-grained token, grant **Pull requests: Read and write** and **Contents: Read and write**. The account must not be `weblate`: GitHub does not allow authors to approve their own PRs.
+- In **Settings → General → Pull Requests**, enable **Allow auto-merge** and **Allow merge commits**. The bot uses the `MERGE` method, not squash or rebase.
+- Configure branch protection/rulesets with the required reviews and CI checks. Auto-merge waits for these requirements; the bot does not bypass them or force a merge. GitHub only accepts enabling auto-merge when the PR has outstanding merge requirements.
+- Set the webhook's **Secret** to the value stored in `WALLABAG_GITHUB_WEBHOOK_SECRET`. Requests without a valid `X-Hub-Signature-256` signature are rejected.
 
 ### Some options
 
