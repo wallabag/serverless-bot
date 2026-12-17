@@ -17,11 +17,15 @@ function webhookEvent(payload) {
 beforeEach(() => {
   vi.stubEnv('GITHUB_WEBHOOK_SECRET', 'webhook-secret')
   fetchMock.mockGlobal()
+  vi.spyOn(console, 'info').mockImplementation(() => {})
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+  vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 
 afterEach(() => {
   fetchMock.mockRestore()
   vi.unstubAllEnvs()
+  vi.restoreAllMocks()
 })
 
 describe('Validating webhook signature', () => {
@@ -34,6 +38,7 @@ describe('Validating webhook signature', () => {
       })
 
       expect(response).toEqual({ statusCode: 401, body: 'Invalid webhook signature' })
+      expect(console.warn).toHaveBeenCalledOnce()
       expect(fetch).not.toHaveFetched()
     }
   )
@@ -42,6 +47,9 @@ describe('Validating webhook signature', () => {
     const response = await handler({ body: '{}' })
 
     expect(response.statusCode).toBe(401)
+    expect(console.warn).toHaveBeenCalledWith(
+      'Rejecting Weblate webhook: missing or malformed signature'
+    )
     expect(fetch).not.toHaveFetched()
   })
 
@@ -52,6 +60,7 @@ describe('Validating webhook signature', () => {
     const response = await handler(event)
 
     expect(response.statusCode).toBe(401)
+    expect(console.warn).toHaveBeenCalledWith('Rejecting Weblate webhook: signature mismatch')
     expect(fetch).not.toHaveFetched()
   })
 
@@ -64,6 +73,9 @@ describe('Validating webhook signature', () => {
       statusCode: 500,
       body: 'GitHub webhook secret is not configured',
     })
+    expect(console.error).toHaveBeenCalledWith(
+      'Rejecting Weblate webhook: GitHub webhook secret is not configured'
+    )
     expect(fetch).not.toHaveFetched()
   })
 
@@ -85,6 +97,10 @@ describe('Validating GitHub event', () => {
       body: 'Event is not a Pull Request',
       statusCode: 500,
     })
+    expect(console.info).toHaveBeenCalledWith(
+      'Weblate event validation stopped processing',
+      response
+    )
   })
 
   test('hook event does not include PR', async () => {
@@ -196,6 +212,29 @@ describe('Automate Weblate PRs', () => {
     const response = await weblate.handle(githubEvent)
 
     expect(response).toEqual({ body: 'PR is not from Weblate', statusCode: 204 })
+    expect(console.info).toHaveBeenCalledWith(
+      'Skipping PR: author or sender is not Weblate',
+      expect.objectContaining({
+        repository: 'foo/bar',
+        pullRequest: 42,
+        author: githubEvent.pull_request.user.login,
+        sender: githubEvent.sender.login,
+      })
+    )
+    expect(fetch).not.toHaveFetched()
+  })
+
+  test('explains why manually adding a label does not trigger automation', async () => {
+    githubEvent.action = 'labeled'
+    githubEvent.sender.login = 'j0k3r'
+
+    const response = await weblate.handle(githubEvent)
+
+    expect(response.statusCode).toBe(204)
+    expect(console.info).toHaveBeenLastCalledWith(
+      'Skipping PR: author or sender is not Weblate',
+      expect.objectContaining({ action: 'labeled', author: 'weblate', sender: 'j0k3r' })
+    )
     expect(fetch).not.toHaveFetched()
   })
 
@@ -223,6 +262,24 @@ describe('Automate Weblate PRs', () => {
       expect(payload.variables).toEqual({ pullRequestId: 'PR_42' })
       expect(payload.query).toContain('enablePullRequestAutoMerge')
       expect(payload.query).toContain('mergeMethod: MERGE')
+      const context = expect.objectContaining({
+        repository: 'foo/bar',
+        pullRequest: 42,
+        action,
+        headSha: 'abc123',
+      })
+      for (const message of [
+        'Weblate PR event received',
+        'Adding Translations label',
+        'Translations label applied',
+        'Approving PR head commit',
+        'PR head commit approved',
+        'Enabling auto-merge',
+        'Auto-merge enabled',
+        'Weblate PR processing finished',
+      ]) {
+        expect(console.info).toHaveBeenCalledWith(message, context)
+      }
     }
   )
 
@@ -239,6 +296,10 @@ describe('Automate Weblate PRs', () => {
     const response = await weblate.handle(githubEvent)
 
     expect(response).toEqual({ body: 'PR event ignored', statusCode: 204 })
+    expect(console.info).toHaveBeenCalledWith(
+      'Skipping PR: unsupported action',
+      expect.objectContaining({ action })
+    )
     expect(fetch).not.toHaveFetched()
   })
 
@@ -248,6 +309,10 @@ describe('Automate Weblate PRs', () => {
     const response = await weblate.handle(githubEvent)
 
     expect(response.statusCode).toBe(204)
+    expect(console.info).toHaveBeenCalledWith(
+      'Skipping PR: PR is not open',
+      expect.objectContaining({ state: 'closed' })
+    )
     expect(fetch).not.toHaveFetched()
   })
 
@@ -260,6 +325,10 @@ describe('Automate Weblate PRs', () => {
     expect(response.statusCode).toBe(204)
     expect(fetch).toHaveFetchedTimes(1)
     expect(fetch).toHaveFetched(labelsUrl)
+    expect(console.info).toHaveBeenCalledWith(
+      'Skipping approval and auto-merge: PR is a draft',
+      expect.objectContaining({ draft: true })
+    )
   })
 
   test('does not re-enable auto-merge when it is already enabled', async () => {
@@ -271,23 +340,50 @@ describe('Automate Weblate PRs', () => {
     expect(response.statusCode).toBe(204)
     expect(fetch).toHaveFetchedTimes(2)
     expect(fetch).not.toHaveFetched(graphqlUrl)
+    expect(console.info).toHaveBeenCalledWith(
+      'Skipping auto-merge activation: already enabled',
+      expect.objectContaining({ mergeMethod: 'squash' })
+    )
   })
 
   test.each(['label', 'approval', 'auto-merge'])('reports a failed %s and stops', async (step) => {
-    fetchMock.post(
-      labelsUrl,
-      step === 'label' ? { status: 403, body: { message: 'Forbidden' } } : 200
-    )
-    fetchMock.post(
-      reviewsUrl,
-      step === 'approval' ? { status: 403, body: { message: 'Forbidden' } } : 200
-    )
-    fetchMock.post(graphqlUrl, { errors: [{ message: 'Auto-merge is not allowed' }] })
+    const forbidden = {
+      status: 403,
+      headers: { 'x-github-request-id': 'github-request-42' },
+      body: { message: 'Forbidden' },
+    }
+    fetchMock.post(labelsUrl, step === 'label' ? forbidden : 200)
+    fetchMock.post(reviewsUrl, step === 'approval' ? forbidden : 200)
+    fetchMock.post(graphqlUrl, {
+      status: 200,
+      headers: { 'x-github-request-id': 'github-request-42' },
+      body: { errors: [{ message: 'Auto-merge is not allowed' }] },
+    })
 
     const response = await weblate.handle(githubEvent)
 
     expect(response.statusCode).toBe(500)
     expect(response.body).toContain('Process finished with error:')
+    expect(console.error).toHaveBeenCalledWith(
+      'Weblate PR automation failed',
+      expect.objectContaining({
+        repository: 'foo/bar',
+        pullRequest: 42,
+        step,
+        requestId: 'github-request-42',
+      })
+    )
+    if (step !== 'auto-merge') {
+      expect(console.error).toHaveBeenCalledWith(
+        'Weblate PR automation failed',
+        expect.objectContaining({ status: 403, requestId: 'github-request-42' })
+      )
+    }
+    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain('GH_TOKEN')
+    expect(console.info).not.toHaveBeenCalledWith(
+      'Weblate PR processing finished',
+      expect.anything()
+    )
     expect(fetch).toHaveFetchedTimes(['label', 'approval', 'auto-merge'].indexOf(step) + 1)
   })
 })
