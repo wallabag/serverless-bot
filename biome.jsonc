@@ -1,5 +1,17 @@
 {
   "extends": [
     "@20minutes/eslint-config/biome"
+  ],
+  "overrides": [
+    {
+      "includes": [
+        "tests/**"
+      ],
+      "javascript": {
+        "globals": [
+          "vi"
+        ]
+      }
+    }
   ]
 }

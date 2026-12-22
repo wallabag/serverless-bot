@@ -3,7 +3,7 @@
   "type": "module",
   "main": "handler.js",
   "scripts": {
-    "test": "vitest run --silent",
+    "test": "vitest run --silent true",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "lint": "biome check --max-diagnostics=none",
@@ -17,7 +17,7 @@
     "node": ">= 24"
   },
   "devDependencies": {
-    "@20minutes/eslint-config": "^3.0.9",
+    "@20minutes/eslint-config": "^3.1.1",
     "@fetch-mock/vitest": "^0.2.18",
     "@smithy/util-stream": "^4.8.2",
     "@vitest/coverage-v8": "5.1.2",
