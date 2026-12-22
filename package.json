@@ -3,7 +3,7 @@
   "type": "module",
   "main": "handler.js",
   "scripts": {
-    "test": "vitest run --silent",
+    "test": "vitest run --silent true",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "lint": "biome check --max-diagnostics=none",
