@@ -3546,15 +3546,15 @@ sax@>=0.6.0:
   resolved "https://registry.yarnpkg.com/sax/-/sax-1.6.1.tgz#4c23cf608c0b693ab54b4b5888e92cfe977b9843"
   integrity sha512-42tBVwLWnaQvW5zc4HbZrTuWccECCZfBi92FDuwtqxasH+JbPB3/FOKb1m222K42R4WxuxzzMsTswfzgtSu64Q==
 
-semver@^7.3.8, semver@^7.5.3:
+semver@^7.5.3, semver@^7.8.6:
   version "7.8.6"
   resolved "https://registry.yarnpkg.com/semver/-/semver-7.8.6.tgz#67c0cda133a3ceb6f70b803e67625bf969000424"
   integrity sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==
 
-serverless-esbuild@^1.60.6:
-  version "1.60.6"
-  resolved "https://registry.yarnpkg.com/serverless-esbuild/-/serverless-esbuild-1.60.6.tgz#a6ddfa0ea128403d60516fc7d7afdf3d48be023c"
-  integrity sha512-QU/6UAcdiRY/BW+dVwQquE5ssK3tUbgobv2YLJe/2DRBmAIO9huuuLpD/IWJrA7JkXHKvC/2G3YxksJDb5CRhg==
+serverless-esbuild@^1.60.7:
+  version "1.60.7"
+  resolved "https://registry.yarnpkg.com/serverless-esbuild/-/serverless-esbuild-1.60.7.tgz#f63fcf2e6291186a6b9ed7556df64199566d577b"
+  integrity sha512-l0jtVeOCci3IltujOvhSX+Db7NJnQ+LDqEosuKUsSvuGCG3H/03idUF6581kbbHHLRS075z+7VhpZ1G1vingmA==
   dependencies:
     "@effect/platform-node" "^4.1.4"
     acorn "^8.8.1"
@@ -3570,7 +3570,7 @@ serverless-esbuild@^1.60.6:
     js-yaml "^4.3.2"
     p-map "^4.0.0"
     ramda "^0.28.0"
-    semver "^7.3.8"
+    semver "^7.8.6"
 
 serverless-offline@^13.10.2:
   version "13.10.2"
